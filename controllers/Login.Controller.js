@@ -39,12 +39,6 @@ export const LoginController = async (req, res) => {
         // trả về thông tin user và token
         res.status(200).json({
             message: 'Đăng nhập thành công', tokenWine, loginUser
-            // : {
-            //     id: loginUser._id,
-            //     email: loginUser.email,
-            //     name: loginUser.name,
-            //     role: loginUser.role
-            // }
         });
 
     } catch (error) {

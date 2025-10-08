@@ -6,6 +6,8 @@ const routerWine = express.Router();
 routerWine.post('/register', RegisterController );
 routerWine.post('/login',LoginController);
 
+
+
 routerWine.delete('/register/:id', async (req, res) => {
     try {
         const deleteWine = await registerWine.findByIdAndDelete(req.params.id);
