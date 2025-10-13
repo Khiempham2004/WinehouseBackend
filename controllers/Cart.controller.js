@@ -1,52 +1,123 @@
 import CartModel from '../Model/Categories.js'
 
-export const addToCart = async (req,res) => {
+// lay gio hang
+export const addToCart = async (req, res) => {
     try {
         const cart = await CartModel.find();
         res.json(cart);
     } catch (error) {
         console.log(error);
-        res.status(500).send("Cart return error! " , error);
+        res.status(500).send("Cart return error! ", error);
     }
 };
 
-export const updateCart = async (req ,res) => {
+// thêm san pham vao gio hang
+export const updateCart = async (req, res) => {
     try {
-        const {productId , name , price , image} = req.body;
+        const { productId, name, price, image } = req.body;
 
-        const exists = await CartModel.findOne({productId});
+        // ep kieu price sang so
+        const numericPrice = Number(price);
+
+        const exists = await CartModel.findOne({ productId });
         if (exists) {
+            // co thi tang so luong
             exists.quantify += 1;
             await exists.save();
-            return res.json({message : "Cap nhat so luong" , cart:exists });
-        };
-
-        const newItem = new CartModel({productId , name, price , image});
-        await newItem.save();
-        res.status(200).json({message : "Da them san pham vao gio hang: " , cart : newItem});
+            return res.json({ message: "Cap nhat so luong", cart: exists });
+        } else {
+            // chua co thi them moi
+            const newCartItem = new CartModel({
+                productId, name, price, image, quantify: 1
+            });
+            await newCartItem.save();
+            return res.status(200).json({ message: "Da them san pham moi vao gio hang", cart: newCartItem });
+        }
     } catch (error) {
         console.log(error);
-        res.status(501).send(error);
+        res.status(501).send({ message: "Error adding to cart", error: error.message });
+    }
+};
+
+// Tăng số lượng
+export const increaseCart = async (req, res) => {
+    try {
+        const {id} =  req.params;
+        const item = await CartModel.findById(id);
+        if (!item) {
+            return res.status(404).json({ message: "Không tìm thấy sản phẩm trong giỏ hàng!" });
+        };
+        item.quantity += 1;
+        await item.save();
+        res.status(200).json({ message: "Tăng số lượng thành công!", item });
+    } catch (error) {
+        console.log("Increase quantity error:", error);
+        res.status(401).json({ message: "Lỗi khi tăng số lượng", error: error.message });
+        
     }
 }
+// Giảm số lượng sản phẩm 
+export const decreaseCart = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const item = await CartModel.findById(id);
 
-export const updateCartGories = async(req , res) => {
+        if (!item) return res.status(404).json({ message: "Không tìm thấy sản phẩm trong giỏ hàng!" });
+
+        if (item.quantity > 1) {
+            item.quantity -= 1;
+            await item.save();
+            res.status(200).json({ message: "Giảm số lượng thành công!", item });
+        } else {
+            await CartModel.findByIdAndDelete(id);
+            res.status(200).json({ message: "Sản phẩm đã được xóa khỏi giỏ hàng!" });
+        }
+    } catch (error) {
+        console.error("Decrease quantity error:", error);
+        res.status(400).json({ message: "Lỗi khi giảm số lượng", error: error.message });
+    }
+};
+
+
+
+// cap nhat so luong san pham
+export const updateCartGories = async (req, res) => {
     try {
         const { quantity } = req.body;
-        const item = await CartModel.findByIdAndUpdate(req.params.id, { quantity }, { new: true });
+        const item = await CartModel.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        if (!item) {
+            return res.status(404).json({ message: "Khong tim thay san pham de cap nhat" });
+        };
         res.json(item);
     } catch (error) {
-        console.log("update cart error!" , error);
-        res.json(error)
+        console.log("update cart error!", error);
+        res.status(400).json({ message: "Error update cart item", error: error.message });
     }
-}
+};
 
-export const removeCart = async (req , res) => {
+
+
+
+// xoa san pham
+export const removeCart = async (req, res) => {
     try {
-        const remove = await CartModel.findByIdAndDelete(req.params.id);
-        res.json({message : "Da xoa san pham"});
+        const id = req.params.id?.trim();
+
+        console.log("ID san pham can xoa: ", id);
+
+        if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+            return res.status(400).json("ID san pham khong hop le");
+        };
+
+
+        const remove = await CartModel.findByIdAndDelete(id);
+
+        if (!remove) {
+            return res.status(404).json("khong tim thay san pham de xoa");
+        };
+        res.json({ message: "Da xoa san pham" });
     } catch (error) {
-        console.log(error);
-        res.status(400).json("error delete cart!" , error);
+        console.log("Loi khi xoa gio hang! ", error);
+        res.status(400).json({ message: "Error delete cart item ", error: error.message });
     }
-}
+};

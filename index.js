@@ -1,8 +1,9 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
-import routerWine from './routes/winehouse.Routes.js';
 import bodyParser from 'body-parser';
+import routerWine from './routes/winehouse.Routes.js';
+import routerCart from './routes/cart.routes.js';
 
 
 // dotenv.config();
@@ -15,6 +16,8 @@ app.use(bodyParser.json());
 
 
 app.use('/winehouse', routerWine);
+app.use('/winehouse', routerCart);
+
 
 app.get('/categories', (req, res) => {
     res.json("API is running...");

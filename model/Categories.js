@@ -7,11 +7,11 @@ const cartSchema = new mongoose.Schema({
     price :  Number,
     image : String,
     quantify : {
-        type : Number;
+        type : Number,
         default : 1
     }
 })
 
-const CartModel = mongoose.Model("Cart" , cartSchema);
+const CartModel = mongoose.model("Cart" , cartSchema);
 
 export default CartModel;
