@@ -6,7 +6,7 @@ const cartSchema = new mongoose.Schema({
     name : String,
     price :  Number,
     image : String,
-    quantify : {
+    quantity : {
         type : Number,
         default : 1
     }

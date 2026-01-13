@@ -1,20 +1,24 @@
-import express from "express";
 import bcrypt from "bcryptjs";
 import LoginModel from "../model/LoginModel.js";
 import jwt from "jsonwebtoken";
 
 export const LoginController = async (req, res) => {
     try {
-        const { email , password } = req.body;
+        console.log("Req.body : " , req.body );
 
-        if ( !email || !password) {
-            return res.status(400).json({message : "Vui lòng nhập email và mật khẩu"});
+        const { email, password } = req.body;
+        if (!req.body) {
+            return res.status(400).json({ message: "Body request trong!" });
+        }
+        
+        if (!email || !password) {
+            return res.status(400).json({ message: "Vui lòng nhập email và mật khẩu" });
         }
 
         console.log("email nhận được :", email);
         console.log("password nhận được :", password);
 
-        const loginUser = await LoginModel.findOne({ email  });
+        const loginUser = await LoginModel.findOne({ email: email.trim().toLowerCase() });
 
         console.log("loginUser nhận được :", loginUser);
 
@@ -27,13 +31,14 @@ export const LoginController = async (req, res) => {
         if (!isPasswordValid) {
             return res.status(404).json({ message: 'Mật khẩu không đúng' });
         }
+
         // JWT token generation can be added here
         const tokenWine = jwt.sign({
             id: loginUser._id,
             email: loginUser.email
         }, // payload 
             process.env.JWT_SECRET,
-            { expiresIn: '1d' } // thời hạn tokenf
+            { expiresIn: '2d' } // thời hạn tokenf
         );
 
         // trả về thông tin user và token

@@ -1,4 +1,5 @@
 import CartModel from '../Model/Categories.js'
+import jwt from 'jsonwebtoken';
 
 // lay gio hang
 export const addToCart = async (req, res) => {
@@ -42,20 +43,28 @@ export const updateCart = async (req, res) => {
 // Tăng số lượng
 export const increaseCart = async (req, res) => {
     try {
-        const {id} =  req.params;
+        const { id } = req.params;
         const item = await CartModel.findById(id);
         if (!item) {
             return res.status(404).json({ message: "Không tìm thấy sản phẩm trong giỏ hàng!" });
         };
-        item.quantity += 1;
+
+        const updated = await CartModel.findByIdAndUpdate(
+            id,
+            { $inc: { quantity: 1 } },
+            { new: true }
+        );
+
+        // item.quantity += 1;
         await item.save();
-        res.status(200).json({ message: "Tăng số lượng thành công!", item });
+        res.status(200).json({ message: "Tăng số lượng thành công!", item: updated });
     } catch (error) {
         console.log("Increase quantity error:", error);
-        res.status(401).json({ message: "Lỗi khi tăng số lượng", error: error.message });
-        
+        res.status(500).json({ message: "Lỗi khi tăng số lượng", error: error.message });
     }
-}
+};
+
+
 // Giảm số lượng sản phẩm 
 export const decreaseCart = async (req, res) => {
     try {
@@ -65,13 +74,19 @@ export const decreaseCart = async (req, res) => {
         if (!item) return res.status(404).json({ message: "Không tìm thấy sản phẩm trong giỏ hàng!" });
 
         if (item.quantity > 1) {
-            item.quantity -= 1;
-            await item.save();
-            res.status(200).json({ message: "Giảm số lượng thành công!", item });
-        } else {
-            await CartModel.findByIdAndDelete(id);
-            res.status(200).json({ message: "Sản phẩm đã được xóa khỏi giỏ hàng!" });
+            const updated = await CartModel.findByIdAndUpdate(
+                id,
+                { $inc: { quantity: -1 } },
+                { new: true }
+            );
+
+            // item.quantity -= 1;
+            // await item.save();
+            res.status(200).json({ message: "Giảm số lượng thành công!", item: updated });
         }
+
+        await CartModel.findByIdAndDelete(id);
+        res.status(200).json({ message: "Sản phẩm đã được xóa khỏi giỏ hàng!", deleted: true, id })
     } catch (error) {
         console.error("Decrease quantity error:", error);
         res.status(400).json({ message: "Lỗi khi giảm số lượng", error: error.message });
@@ -91,7 +106,7 @@ export const updateCartGories = async (req, res) => {
         res.json(item);
     } catch (error) {
         console.log("update cart error!", error);
-        res.status(400).json({ message: "Error update cart item", error: error.message });
+        res.status(401).json({ message: "Error update cart item", error: error.message });
     }
 };
 
@@ -101,10 +116,14 @@ export const updateCartGories = async (req, res) => {
 // xoa san pham
 export const removeCart = async (req, res) => {
     try {
-        const id = req.params.id?.trim();
+        const { id } = req.params;
+        console.log("Id san pham can xoa : ", id);
 
-        console.log("ID san pham can xoa: ", id);
+        if (!id) {
+            return res.status(400).json({ message: "Thieu id san pham" });
+        }
 
+        // Kiem tra id hop le 
         if (!id.match(/^[0-9a-fA-F]{24}$/)) {
             return res.status(400).json("ID san pham khong hop le");
         };
@@ -115,9 +134,9 @@ export const removeCart = async (req, res) => {
         if (!remove) {
             return res.status(404).json("khong tim thay san pham de xoa");
         };
-        res.json({ message: "Da xoa san pham" });
+        res.json({ message: "Da xoa san pham", remove });
     } catch (error) {
         console.log("Loi khi xoa gio hang! ", error);
-        res.status(400).json({ message: "Error delete cart item ", error: error.message });
+        res.status(500).json({ message: "Error delete cart item ", error: error.message });
     }
 };
